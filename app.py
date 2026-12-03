@@ -37,7 +37,7 @@ def predict(review: Review):
     total_requests += 1
 
     try:
-        prediction = bool(model.predict([review.text])[0])
+        prediction = bool(model.predict([review.text])[0] >= 0.50)
         probabilities = model.predict_proba([review.text])[0]
         spoiler_index = list(model.classes_).index(True)
         probability = float(probabilities[spoiler_index])
