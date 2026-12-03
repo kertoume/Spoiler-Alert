@@ -12,8 +12,15 @@ def test_home():
 def test_prediction():
     response = client.post(
         "/predict",
-        json={"text": "The acting was amazing."}
+        json={"text": "The acting was amazing."},
     )
+
+    assert response.status_code == 200
+
+    result = response.json()
+    assert isinstance(result["score"], (int, float))
+    assert isinstance(result["is_spoiler"], bool)
+    assert result["is_spoiler"] == (result["score"] >= 0.50)
 
     assert response.status_code == 200
 
