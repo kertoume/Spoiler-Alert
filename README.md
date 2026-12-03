@@ -2,124 +2,103 @@
 
 ## Project Overview
 
-Spoiler Alert is a machine learning project that predicts whether an IMDb movie review contains spoilers.
+Spoiler Alert predicts whether an IMDb movie review contains spoilers. It helps readers decide whether to read a review before watching the movie.
 
-The goal is to help users identify potentially spoiler-containing reviews before reading them.
-
-This project demonstrates the five main stages of a Machine Learning Operations (MLOps) workflow: Setup, Data, Model, Deployment, and Monitoring.
+The project demonstrates an end-to-end MLOps workflow covering data preparation, model training, API deployment, automated testing, and monitoring.
 
 ## 1. Setup
 
-**Technologies used:**
-- Python
-- Google Colab
-- Pandas
-- Scikit-learn
-- FastAPI
-- Docker
-- GitHub and GitHub Actions
+The project uses Python, Google Colab, pandas, scikit-learn, FastAPI, Docker, and GitHub Actions.
 
 ## 2. Dataset
 
-**Dataset:** IMDb Spoiler Dataset
+The [IMDb Spoiler Dataset](https://www.kaggle.com/datasets/rmisra/imdb-spoiler-dataset) contains movie reviews labeled as spoiler or non-spoiler.
 
-**Source:** https://www.kaggle.com/datasets/rmisra/imdb-spoiler-dataset
+The notebook uses a balanced sample of 2,000 reviews:
 
-The dataset contains IMDb movie reviews and labels indicating whether each review contains spoilers.
-
-For the initial model, we prepared a balanced sample of 2,000 reviews:
 - 1,000 spoiler reviews
 - 1,000 non-spoiler reviews
 
-The dataset was processed in Google Colab. The original dataset is not included in this repository because it can be downloaded from Kaggle.
+The notebook downloads and prepares the dataset in Google Colab.
 
-## 3. Model Training
+## 3. Model Training and Evaluation
 
-We trained a text classification model using:
+The model is a scikit-learn pipeline with two steps:
 
-- TF-IDF Vectorizer for converting review text into numerical features.
-- Logistic Regression for predicting spoiler or non-spoiler labels.
+1. **TF-IDF** converts review text into numerical features.
+2. **Support Vector Regression (SVR)** produces a numerical score. A score of **0.50 or higher** flags the review as a spoiler.
 
-The dataset was divided into:
-- 75% training data (1,500 reviews)
-- 25% testing data (500 reviews)
+The SVR model was trained on **1,500 reviews** and evaluated on **500 test reviews**.
 
-**Preliminary test accuracy: 70.8%**
+| Model | Reported test accuracy |
+| --- | ---: |
+| Logistic Regression (earlier baseline) | 70.8% |
+| Support Vector Regression (current model) | 64.2% |
 
-The trained model was saved as `spoiler_model.pkl`.
+The current SVR model caught approximately **68% of spoiler reviews** in the test set. The API returns the raw SVR score, which can fall outside the 0–1 range.
 
-The model training and evaluation code can be found in `Spoiler_Alert_Project.ipynb`.
+Training and evaluation are documented in `Spoiler_Alert_Project.ipynb`. The fitted TF-IDF and SVR pipeline is saved in `spoiler_model.pkl`. The project pins scikit-learn to **1.6.1**, the version used to save the pipeline.
 
 ## 4. Deployment
 
-The trained model was integrated into a FastAPI application.
+The trained pipeline is served through a FastAPI application.
 
-**API endpoints:**
-- `GET /` — Check whether the API is running.
-- `POST /predict` — Predict whether a movie review contains spoilers.
-- `GET /stats` — View basic monitoring statistics.
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /` | Checks whether the API is running |
+| `POST /predict` | Accepts review text and returns the review, the `is_spoiler` decision, and the raw `score` |
+| `GET /stats` | Returns prediction and error counts |
 
-Docker was used to package the application and its dependencies into a container.
+### Run with Docker
 
-### Run the application using Docker
+From the repository folder, run:
 
 ```bash
 docker build -t spoiler-alert .
 docker run -d --name spoiler-api -p 8000:8000 spoiler-alert
 ```
 
-After starting the container, open:
+Open the [interactive API documentation](http://localhost:8000/docs). Select **POST /predict**, click **Try it out**, and submit a request such as:
 
-http://localhost:8000/docs
+```json
+{
+  "text": "The acting was amazing."
+}
+```
 
-This displays the interactive FastAPI documentation, where users can test predictions.
+## 5. Continuous Integration
 
-The application has been tested locally using Docker. It is not currently hosted as a public online service.
+The workflow in `.github/workflows/ci.yml` runs on pushes and pull requests. It performs the following steps:
 
-## 5. Continuous Integration (CI)
-
-GitHub Actions automatically runs checks when changes are pushed to the repository.
-
-The CI workflow:
-1. Checks out the repository.
-2. Sets up Python.
-3. Installs the required dependencies.
-4. Checks that the API loads.
+1. Checks out the repository and sets up Python 3.11.
+2. Installs the project and test dependencies.
+3. Checks that the API loads the saved model.
+4. Runs the automated API tests.
 5. Builds the Docker image.
 
-The workflow is stored in `.github/workflows/ci.yml`.
+The tests cover the health endpoint, the prediction response and its 0.50 cutoff, and the monitoring endpoint.
 
 ## 6. Monitoring
 
-Basic monitoring was added to the FastAPI application.
+The `/stats` endpoint reports the total number of prediction requests, how many were flagged as spoilers, how many were classified as non-spoilers, and how many failed.
 
-The `/stats` endpoint tracks:
-- Total prediction requests
-- Spoiler predictions
-- Non-spoiler predictions
-- Prediction-processing errors
-
-Logging is also used to record prediction events and errors.
-
-The monitoring counters are stored in memory and reset when the application restarts. They do not measure model accuracy or long-term performance.
+The application logs prediction events and errors. Counters are stored in memory and reset when the app restarts.
 
 ## 7. Project Files
 
-- `Spoiler_Alert_Project.ipynb` — Dataset preparation, model training, and evaluation
-- `app.py` — FastAPI application and monitoring
-- `spoiler_model.pkl` — Trained machine learning model
-- `requirements.txt` — Python dependencies
-- `Dockerfile` — Docker container configuration
-- `.github/workflows/ci.yml` — GitHub Actions workflow
+| File | Purpose |
+| --- | --- |
+| `Spoiler_Alert_Project.ipynb` | Dataset preparation, model training, and evaluation |
+| `spoiler_model.pkl` | Trained TF-IDF and SVR pipeline |
+| `app.py` | FastAPI endpoints and prediction monitoring |
+| `test_app.py` | Automated API tests |
+| `requirements.txt` | Python dependencies |
+| `Dockerfile` | Container configuration |
+| `.github/workflows/ci.yml` | GitHub Actions workflow |
 
 ## 8. Limitations and Future Improvements
 
-- The initial model was trained on a relatively small sample of reviews.
-- The sampling and evaluation approach should be improved to reduce possible data leakage.
-- More representative training and testing data could improve the reliability of results.
-- Monitoring counters currently reset when the server restarts.
-- Future versions could include a user-friendly website, persistent monitoring, and improved model evaluation.
-
-## Conclusion
-
-Spoiler Alert demonstrates an end-to-end MLOps workflow, from dataset preparation and machine learning model training to local Docker deployment, automated CI checks, and basic application monitoring.
+- The model was trained on a relatively small sample of IMDb reviews.
+- A future evaluation could group reviews by movie so reviews for the same film stay together in one split.
+- A larger set of labeled reviews could help evaluate how the model handles subtle spoilers and varied writing styles.
+- Monitoring currently records prediction counts. Measuring production accuracy would require collecting verified labels for new reviews.
