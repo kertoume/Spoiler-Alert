@@ -19,7 +19,7 @@ def test_prediction():
 
     result = response.json()
     assert "is_spoiler" in result
-    assert "spoiler_probability" in result
+    assert isinstance(result["score"], (int, float))
     assert isinstance(result["is_spoiler"], bool)
     assert 0 <= result["spoiler_probability"] <= 1
 
