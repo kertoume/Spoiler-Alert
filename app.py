@@ -1,4 +1,5 @@
 
+
 import logging
 
 import joblib
@@ -37,7 +38,7 @@ def predict(review: Review):
 
     try:
         score = float(model.predict([review.text])[0])
-        prediction = score >= 0.50
+        prediction = score >= 0.55
 
         if prediction:
             spoiler_predictions += 1

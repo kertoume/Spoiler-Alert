@@ -22,7 +22,7 @@ def test_prediction():
     result = response.json()
     assert isinstance(result["score"], (int, float))
     assert isinstance(result["is_spoiler"], bool)
-    assert result["is_spoiler"] == (result["score"] >= 0.50)
+    assert result["is_spoiler"] == (result["score"] >= 0.55)
 
 
 def test_monitoring():
